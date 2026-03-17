@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GroundingDINO Demo</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 900px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+    input, button {
+      margin: 8px 0;
+      padding: 10px;
+      width: 100%;
+    }
+    img {
+      max-width: 100%;
+      margin-top: 20px;
+      border: 1px solid #ccc;
+    }
+    .card {
+      border: 1px solid #ddd;
+      padding: 20px;
+      border-radius: 8px;
+    }
+    pre {
+      background: #f5f5f5;
+      padding: 12px;
+      overflow: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>GroundingDINO Demo</h1>
+
+    <label>Text prompt</label>
+    <input id="prompt" type="text" value="chair" />
+
+    <label>Image</label>
+    <input id="image" type="file" accept="image/*" />
+
+    <label>Box threshold</label>
+    <input id="boxThreshold" type="number" step="0.01" value="0.35" />
+
+    <label>Text threshold</label>
+    <input id="textThreshold" type="number" step="0.01" value="0.25" />
+
+    <button id="submitBtn">Run detection</button>
+
+    <h2>Annotated result</h2>
+    <img id="resultImage" style="display:none;" />
+
+    <h2>Detections</h2>
+    <pre id="resultJson"></pre>
+  </div>
+
+  <script>
+    const submitBtn = document.getElementById("submitBtn");
+    const resultImage = document.getElementById("resultImage");
+    const resultJson = document.getElementById("resultJson");
+
+    submitBtn.addEventListener("click", async () => {
+      const prompt = document.getElementById("prompt").value;
+      const imageFile = document.getElementById("image").files[0];
+      const boxThreshold = document.getElementById("boxThreshold").value;
+      const textThreshold = document.getElementById("textThreshold").value;
+
+      if (!imageFile) {
+        alert("Please upload an image.");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", imageFile);
+      formData.append("prompt", prompt);
+      formData.append("box_threshold", boxThreshold);
+      formData.append("text_threshold", textThreshold);
+
+      resultJson.textContent = "Processing...";
+      resultImage.style.display = "none";
+
+      try {
+        const response = await fetch("http://127.0.0.1:8000/predict", {
+          method: "POST",
+          body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.detail || "Request failed");
+        }
+
+        resultImage.src = `http://127.0.0.1:8000${data.resultImageUrl}?t=${Date.now()}`;
+        resultImage.style.display = "block";
+        resultJson.textContent = JSON.stringify(data.detections, null, 2);
+      } catch (error) {
+        resultJson.textContent = error.message;
+      }
+    });
+  </script>
+</body>
+</html>
