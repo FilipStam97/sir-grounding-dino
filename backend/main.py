@@ -60,7 +60,7 @@ async def predict_endpoint(
         shutil.copyfileobj(file.file, buffer)
 
     try:
-        output_path, detections = predictor.run(
+        output_path, detections, metrics  = predictor.run(
             image_path=upload_path,
             prompt=prompt,
             box_threshold=box_threshold,
@@ -75,6 +75,7 @@ async def predict_endpoint(
         "message": "Prediction successful",
         "resultImageUrl": f"/outputs/{output_filename}",
         "detections": detections,
+        "metrics": metrics
     }
 
 

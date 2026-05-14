@@ -3,6 +3,9 @@ import cv2
 import numpy as np
 from groundingdino.util.inference import load_model, load_image, predict, annotate
 from PIL import Image
+import psutil
+import time
+
 
 
 class GroundingDINOPredictor:
@@ -29,6 +32,7 @@ class GroundingDINOPredictor:
             raise FileNotFoundError(f"Weights not found: {self.weights_path}")
 
         self.model = load_model(self.config_path, self.weights_path, device=self.device)
+        
 
     def run(
         self,
@@ -36,8 +40,12 @@ class GroundingDINOPredictor:
         prompt: str,
         box_threshold: float = 0.35,
         text_threshold: float = 0.25,
-    ) -> tuple[str, list[dict]]:
+    ) -> tuple[str, list[dict], dict]:
         image_source, image = load_image(image_path)
+
+        process = psutil.Process(os.getpid())
+        start = time.perf_counter()
+        start_ram_mb = process.memory_info().rss / 1024**2
 
         boxes, logits, phrases = predict(
             model=self.model,
@@ -47,6 +55,12 @@ class GroundingDINOPredictor:
             text_threshold=text_threshold,
             device=self.device,
         )
+   
+        end = time.perf_counter()
+        inference_time_ms = (end - start) * 1000
+        end_ram_mb = process.memory_info().rss / 1024**2
+        ram_usage_mb = end_ram_mb - start_ram_mb
+
 
         annotated_frame = annotate(
             image_source=image_source,
@@ -74,4 +88,12 @@ class GroundingDINOPredictor:
                 }
             )
 
-        return output_path, detections
+        metrics = {
+        "inference_time_ms": round(inference_time_ms, 2),
+        "ram_usage": round(ram_usage_mb, 2)
+        }
+
+        print(f"Inference time: {inference_time_ms:.2f} ms")
+        print(f"RAM usage increase: {ram_usage_mb:.2f} MB, Starting RAM {start_ram_mb:.2f}, Ending RAM {end_ram_mb:.2f}")
+
+        return output_path, detections, metrics

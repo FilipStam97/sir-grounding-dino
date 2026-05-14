@@ -97,7 +97,7 @@
 
         resultImage.src = `http://127.0.0.1:8000${data.resultImageUrl}?t=${Date.now()}`;
         resultImage.style.display = "block";
-        resultJson.textContent = JSON.stringify(data.detections, null, 2);
+        resultJson.textContent = JSON.stringify({detections: data.detections, ...data.metrics}, null, 2);
       } catch (error) {
         resultJson.textContent = error.message;
       }
